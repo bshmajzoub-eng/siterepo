@@ -1,0 +1,4 @@
+# Only panel.php is reachable from outside.
+<FilesMatch "^(?!panel\.php$).*$">
+  Require all denied
+</FilesMatch>

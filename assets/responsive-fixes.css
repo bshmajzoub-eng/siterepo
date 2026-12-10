@@ -1,0 +1,10 @@
+/* Dynamic ad names can be longer than the names in the supplied designs. */
+html[data-design=khadimat3] .hero__bar{grid-template-columns:76px minmax(0,1fr) 48px}
+html[data-design=khadimat3] .brand{min-width:0}
+html[data-design=khadimat3] .brand__name{white-space:normal;overflow-wrap:anywhere;font-size:clamp(22px,5vw,40px);line-height:1.35}
+html[data-design=khadimat3] .intro{grid-template-columns:minmax(0,1fr) 38%}
+html[data-design=khadimat3] .intro__text{min-width:0}
+html[data-design=khadimat3] .intro__media{overflow:hidden;min-width:0}
+html[data-design=khadimat2] .logo-title{overflow-wrap:anywhere}
+.design-art.forest{background:#faf9f5;--preview:#08544c}
+@media(max-width:380px){html[data-design=khadimat3] .hero__bar{grid-template-columns:58px minmax(0,1fr) 38px}html[data-design=khadimat3] .logo__mark{width:55px}html[data-design=khadimat3] .menu-btn{width:38px;height:38px}html[data-design=khadimat3] .brand__sub{font-size:12px}html[data-design=khadimat3] .brand__name{font-size:22px}}

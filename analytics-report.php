@@ -1,0 +1,57 @@
+<?php
+require_once __DIR__.'/report-access.php';reports_require_access();
+require_once __DIR__.'/site-settings.php';require_once __DIR__.'/analytics-data.php';require_once __DIR__.'/report-nav.php';
+header('X-Robots-Tag: noindex, nofollow');
+if(($_SERVER['REQUEST_METHOD']??'GET')!=='GET'){http_response_code(405);header('Allow: GET');echo 'التقارير للعرض فقط.';exit;}
+$mode=$analyticsMode??'clicks';$details=$analyticsDetails??false;
+$input=$_GET;
+if(isset($input['date'])||isset($input['visit_date'])){$input['start_date']=$input['date']??$input['visit_date'];$input['end_date']=$input['start_date'];}
+if(isset($input['button_type'])) {
+    $legacy=['call'=>'call_normal','whatsapp'=>'whatsapp_normal','زر اتصال عادي'=>'call_normal','زر اتصال عائم'=>'call_fab','زر واتس عادي'=>'whatsapp_normal','زر واتس عائم'=>'whatsapp_fab'];
+    $input['type']=is_string($input['button_type'])?($legacy[$input['button_type']]??$input['button_type']):$input['button_type'];
+}
+[$filters,$errors]=analytics_filters($input);$settings=site_load_settings();$report=null;
+if($errors)http_response_code(422);
+else try {
+    require __DIR__.'/admin_user_pass.php';
+    $db=new mysqli($servername,$username,$password,$dbname);$db->set_charset('utf8mb4');
+    $report=analytics_report($db,$mode,$filters,$details);$db->close();
+} catch(Throwable $exception) {http_response_code(503);$errors[]='تعذر تحميل بيانات التقارير حالياً. تحقق من اتصال قاعدة البيانات وبنية الجداول.';}
+function analytics_href($mode,$filters,$changes=[],$details=false) {
+    $query=array_merge(['start_date'=>$filters['start_date'],'end_date'=>$filters['end_date'],'type'=>$filters['type'],'status'=>$mode==='clicks'?($filters['status']??'counted'):null],$changes);
+    $query=array_filter($query,static function($value){return $value!==''&&$value!==null;});
+    return ($details?($mode==='clicks'?'daily_clicks.php':'visit_details.php'):($mode==='clicks'?'view_clicks.php':'visits.php')).($query?'?'.http_build_query($query):'');
+}
+$title=($details?'تفاصيل ':'تقرير ').($mode==='clicks'?'النقرات':'الزيارات');$types=analytics_types();
+$designs=['newdesign'=>'التصميم الأساسي','khadimat2'=>'خادمات 2','khadimat3'=>'خادمات 3','legacy.php'=>'التصميم الأصلي'];
+function analytics_value($value){return $value!==null&&$value!==''?$value:'غير مسجّل';}
+function analytics_stat_icon($type) {
+    $shape = strpos($type,'call_')===0
+        ? '<path fill="currentColor" d="M4 11c-1.2 0-2-1-1.7-2.2C3.1 5.8 6.9 4 12 4s8.9 1.8 9.7 4.8C22 10 21.2 11 20 11h-2c-.8 0-1.4-.5-1.6-1.2l-.3-1.4a14 14 0 0 0-8.2 0l-.3 1.4C7.4 10.5 6.8 11 6 11H4Zm3 0h2a3 3 0 0 0 6 0h2l3 7v2H4v-2l3-7Z"/><circle cx="12" cy="13" r="2.5" fill="none" stroke="var(--stat-icon-bg)" stroke-width="1.3"/>'
+        : '<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="12" cy="12" r="5.2" fill="currentColor"/>';
+    if($type==='excluded')$shape='<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="m6.3 6.3 11.4 11.4" stroke="currentColor" stroke-width="1.5"/>';
+    return '<span class="report-stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" focusable="false">'.$shape.'</svg></span>';
+}
+?>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=site_escape($title)?></title><link rel="stylesheet" href="assets/analytics.css"><link rel="stylesheet" href="assets/report-nav.css"></head><body><?=report_topbar()?>
+<main class="report-shell"><header class="report-heading has-report-actions"><?=report_identity($title,$settings)?><?=report_navigation($mode,['clicks'=>analytics_href('clicks',$filters),'visits'=>analytics_href('visits',$filters),'print'=>'print-report.php?'.http_build_query(['report'=>$mode,'start_date'=>$filters['start_date'],'end_date'=>$filters['end_date'],'type'=>$filters['type'],'status'=>$filters['status']])])?></header>
+<section class="report-panel" aria-label="فلترة النتائج"><form method="get" class="report-filters"><label>من تاريخ<input type="date" name="start_date" value="<?=site_escape($filters['start_date'])?>"></label><label>إلى تاريخ<input type="date" name="end_date" value="<?=site_escape($filters['end_date'])?>"></label>
+<?php if($mode==='clicks'): ?><label>فئة النقرة<select name="type"><option value="">كل الفئات</option><?php foreach($types as $key=>$label): ?><option value="<?=$key?>"<?=$filters['type']===$key?' selected':''?>><?=$label?></option><?php endforeach; ?></select></label><?php elseif($filters['type']): ?><input type="hidden" name="type" value="<?=site_escape($filters['type'])?>"><?php endif; ?>
+<?php if($mode==='clicks'): ?><input type="hidden" name="status" value="<?=site_escape($filters['status'])?>"><?php endif; ?><button type="submit">عرض النتائج</button><a href="<?=site_escape(analytics_href($mode,['start_date'=>'','end_date'=>'','type'=>''],[],$details))?>">إلغاء التصفية</a></form>
+<?php if($mode==='clicks'): ?><nav class="report-status-filter" aria-label="حالة النقرات"><?php foreach(['counted'=>'المحتسبة','excluded'=>'المستبعدة','all'=>'كل السجلات'] as $status=>$label): ?><a href="<?=site_escape(analytics_href($mode,$filters,['status'=>$status],$details))?>"<?=($filters['status']??'counted')===$status?' aria-current="page"':''?>><?=$label?></a><?php endforeach; ?></nav><?php endif; ?>
+<p class="report-note">الفترة شاملة ليومي البداية والنهاية. الأوقات كما حُفظت في قاعدة الموقع دون تحويل تاريخي للتوقيت. التصميم أعلاه هو الحالي؛ لا يُنسب إلى السجلات القديمة.</p>
+<?php foreach($errors as $error): ?><p role="alert" class="report-error"><?=site_escape($error)?></p><?php endforeach; ?>
+<?php if($report): ?>
+<div class="report-stats <?=$mode==="visits"?"visits-stats":""?>"><article><?=analytics_stat_icon('total')?><span><?=$mode==='clicks'?'إجمالي النقرات المحتسبة':'الزيارات المسجلة'?></span><strong><?=number_format($report['total'])?></strong></article>
+<?php if($mode==='clicks'): foreach($types as $key=>$label): if($key==='other'&&!$report['totals'][$key])continue; ?><article><?=analytics_stat_icon($key)?><span><?=$label?></span><strong><?=number_format($report['totals'][$key])?></strong></article><?php endforeach; ?><article class="report-excluded-card"><?=analytics_stat_icon('excluded')?><span>نقرات مشبوهة مستبعدة</span><strong><?=number_format($report['excluded'])?></strong><a class="report-stat-details" href="<?=site_escape(analytics_href('clicks',$filters,['status'=>'excluded'],true))?>">عرض التفاصيل</a></article><?php else: ?><article><?=analytics_stat_icon('visits')?><span>عناوين IP المختلفة ضمن الفترة</span><strong><?=number_format($report['unique'])?></strong></article><?php endif; ?></div>
+<?php if($mode==='clicks'): ?><p class="report-note">النقرات المحتسبة: <?=number_format($report['total'])?> · المستبعدة: <?=number_format($report['excluded'])?> · جميع السجلات: <?=number_format($report['raw_total'])?>. يُستبعد تكرار نفس نوع الزر من نفس IP خلال أقل من 60 ثانية من النقرة المحتسبة، وتُحفظ تفاصيله. هذا مؤشر تكرار محلي وليس إثبات احتيال، ولا يغيّر حساب Google Ads. السجلات القديمة لا تُصنّف بأثر رجعي.</p><?php if(!$report['dedupActive']): ?><p class="report-error" role="status">الاستبعاد غير مفعّل على قاعدة البيانات الحالية؛ يلزم تشغيل ترقية التقارير. لا تُستبعد نقرات قبل الترقية.</p><?php endif; ?><p class="report-note">السجلات المعروضة: <?=['counted'=>'المحتسبة','excluded'=>'المستبعدة','all'=>'كل النقرات'][$filters['status']]?>. بطاقات الأنواع تعرض المحتسبة ضمن الفترة والفئة المختارتين.</p><?php endif; ?>
+<?php if($mode==='visits'): ?><p class="report-note">المصدر سجلات page_visits وفق قاعدة الزيارة الحالية: لا تسجَّل زيارة للعنوان نفسه خلال ساعتين. العناوين المختلفة لا تعني أشخاصاً مختلفين. عدّاد الجلسات اليومي daily_visits مستقل ولا يُجمع معها.</p><?php else: ?><p class="report-note">تُوحّد أسماء الفئات العربية والإنجليزية القديمة في العرض فقط. الفئات غير المعروفة تبقى محسوبة ضمن «فئات أخرى».</p><?php endif; ?>
+<div class="report-table-wrap" tabindex="0" aria-label="جدول النتائج، يمكن تمريره أفقياً"><table><caption><?=$details?'السجلات التفصيلية':'النتائج اليومية'?> · <?=number_format($report['count'])?> صف</caption><thead><tr>
+<?php if($details): ?><th scope="col">الوقت</th><th scope="col">عنوان IP</th><?php if($mode==='clicks'): ?><th scope="col">الفئة المسجلة</th><?php endif; ?><th scope="col">الصفحة</th><?php if($mode==='clicks'): ?><th scope="col">مكان الزر</th><?php endif; ?><th scope="col">التصميم عند التسجيل</th><?php if($mode==='clicks'): ?><th scope="col">الحالة</th><th scope="col">سبب الاستبعاد</th><?php endif; ?>
+<?php else: ?><th scope="col">التاريخ</th><th scope="col">الموقع</th><?php if($mode==='clicks'): ?><th scope="col">نوع النقرة</th><?php else: ?><th scope="col">عناوين IP المختلفة في اليوم</th><?php endif; ?><th scope="col">العدد</th><th scope="col">التفاصيل</th><?php endif; ?></tr></thead><tbody>
+<?php foreach($report['rows'] as $row): ?><tr><?php if($details): ?><td><bdi><?=site_escape($row['time'])?></bdi></td><td><bdi dir="ltr"><?=site_escape(analytics_value($row['visitor_ip']??null))?></bdi></td><?php if($mode==='clicks'): ?><td><?=site_escape($row['button_type'])?></td><?php endif; ?><td><bdi><?=site_escape(analytics_value($row['page_path']))?></bdi></td><?php if($mode==='clicks'): ?><td><?=site_escape(['inline'=>'ضمن الصفحة','floating'=>'عائم','request_form'=>'نموذج الطلب'][$row['button_location']]??analytics_value($row['button_location']))?></td><?php endif; ?><td><?=site_escape($designs[$row['design']]??analytics_value($row['design']))?></td><?php if($mode==='clicks'): ?><td><?=!empty($row['is_excluded'])?'مستبعدة':(!empty($row['dedup_checked'])?'محتسبة':'محتسبة · دون فحص تكرار محفوظ')?></td><td><?=($row['exclusion_reason']??null)==='repeat_ip_type_60s'?'تكرار نفس IP ونوع الزر خلال 60 ثانية · النقرة المحتسبة #'.site_escape($row['duplicate_of']):'—'?></td><?php endif; ?>
+<?php else: ?><td><bdi><?=site_escape($row['day'])?></bdi></td><td><?=site_escape($settings['client_name'])?></td><td><?=site_escape($mode==='clicks'?$types[$row['category']]:number_format($row['unique_ips']))?></td><td class="report-total"><?=number_format($row['total'])?></td><td><a class="report-count" href="<?=site_escape(analytics_href($mode,$filters,['start_date'=>$row['day'],'end_date'=>$row['day'],'type'=>$mode==='clicks'?$row['category']:$filters['type']],true))?>">عرض التفاصيل</a></td><?php endif; ?></tr><?php endforeach; ?>
+<?php if(!$report['rows']): ?><tr><td colspan="<?=$details?($mode==='clicks'?8:4):5?>" class="report-empty">لا توجد بيانات ضمن الفترة والفئة المختارتين.</td></tr><?php endif; ?></tbody></table></div>
+<nav class="report-pagination" aria-label="صفحات النتائج"><?php if($report['page']>1): ?><a href="<?=site_escape(analytics_href($mode,$filters,['page'=>$report['page']-1],$details))?>">السابق</a><?php endif; ?><span>صفحة <?=$report['page']?> من <?=$report['pages']?> · حتى 50 صفاً في الصفحة</span><?php if($report['page']<$report['pages']): ?><a href="<?=site_escape(analytics_href($mode,$filters,['page'=>$report['page']+1],$details))?>">التالي</a><?php endif; ?></nav>
+<?php if($details): ?><p><a href="<?=site_escape(analytics_href($mode,$filters))?>">العودة إلى الملخص ضمن الفترة الحالية</a></p><p class="report-note">«غير مسجّل» تعني أن الحقل لم يُحفظ مع الحدث؛ لا تُستنتج الصفحة أو التصميم من إعدادات الموقع الحالية. مكان الزر المُسجّل وصف لموضعه، وليس تصنيفاً للنقرات. عنوان IP هو عنوان الاتصال كما استلمه الخادم.</p><?php endif; ?>
+<?php endif; ?></section></main></body></html>

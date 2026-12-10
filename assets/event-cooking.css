@@ -1,0 +1,40 @@
+﻿/* Saudi hospitality palette, shared by the four cooking designs. */
+html[data-activity=event_cooking]{--primary:#164c40;--primary-dark:#10382f;--accent:#bd9450;--bg:#f7f5ed;--text:#203c34;--primary-color:#164c40;--primary-hover:#10382f;--secondary-color:#25805b;--secondary-hover:#1d6447;--bg-color:#f7f5ed;--text-color:#203c34;--text-light:#61746b;--accent-color:#bd9450;--accent-light:#f4eddd;--border-color:#dedfd2;--brand:#164c40;--brand-dark:#10382f;--brand-soft:#e9f0e8;--ink:#203c34;--muted:#61746b;--card:#fffef9;--shadow:0 12px 36px #173b2e0d;background:#f7f5ed}
+html[data-activity=event_cooking] body{background:#f7f5ed;color:#203c34}
+html[data-activity=event_cooking] .hero,html[data-activity=event_cooking] .hero-section,html[data-activity=event_cooking] .intro{background:radial-gradient(ellipse at 12% 10%,#d8ba7438,transparent 55%),linear-gradient(120deg,#edf2e9,#fcf8ec);border-bottom:1px solid #d8dfd0}
+html[data-activity=event_cooking] h1,html[data-activity=event_cooking] h2,html[data-activity=event_cooking] .main-title,html[data-activity=event_cooking] .hero__title,html[data-activity=event_cooking] .hero__subtitle,html[data-activity=event_cooking] .hero__tagline{color:#164c40}
+html[data-activity=event_cooking] .main-card,html[data-activity=event_cooking] .activity-information,html[data-activity=event_cooking] .activity-features article,html[data-activity=event_cooking] .site-overview{background:#fffef9;border:1px solid #dedfd2;border-radius:24px;box-shadow:0 12px 36px #173b2e0d}
+html[data-activity=event_cooking] .hero__image,html[data-activity=event_cooking] .hero-image-wrapper img,html[data-activity=event_cooking] .intro__media img,html[data-activity=event_cooking] .services__media img,html[data-activity=event_cooking] .window-image{object-fit:cover;aspect-ratio:4/3;border-radius:24px;box-shadow:0 14px 32px #163d3020;border:4px solid #fffef9}
+html[data-activity=event_cooking] .hero__image{width:420px;height:auto;max-width:44%;flex-shrink:0}
+html[data-activity=event_cooking] .hero-image-wrapper{background:transparent;border-radius:24px}
+html[data-activity=event_cooking] .site-service-card{background:#edf2e9;border-color:#d2dfd1;color:#164c40!important;border-radius:18px}
+html[data-activity=event_cooking] .site-service-card:hover{background:#e1ebdc;box-shadow:0 8px 20px #163d3014}
+html[data-activity=event_cooking] .site-contact-options a:not(.is-whatsapp),html[data-activity=event_cooking] .cta-button,html[data-activity=event_cooking] .hero-call,html[data-activity=event_cooking] .btn--call,html[data-activity=event_cooking] .btn-hero-call{background:#164c40!important;color:#fffef9!important;border-color:#164c40}
+html[data-activity=event_cooking] .site-contact-options .is-whatsapp{background:#25805b}
+html[data-activity=event_cooking] .site-request{background:#edf2e9;border-color:#d2dfd1}
+html[data-activity=event_cooking] .activity-steps li::marker{color:#98732f;font-weight:bold}
+html[data-activity=event_cooking] footer{background:#123e33;color:#fff9e8;border-top:3px solid #bd9450}
+html[data-activity=event_cooking] footer h2,html[data-activity=event_cooking] footer strong,html[data-activity=event_cooking] footer a{color:#fff9e8}
+html[data-activity=event_cooking] .activity-mark{background:#fcf8ec}
+@media(max-width:640px){html[data-activity=event_cooking] .hero__image{width:220px;max-width:43%;border-width:2px;border-radius:18px}html[data-activity=event_cooking] .hero__inner{gap:12px}html[data-activity=event_cooking] .hero__title{font-size:clamp(21px,5.8vw,30px)}}
+html[data-activity=event_cooking] body{font-family:'Cairo','Tajawal',Tahoma,Arial,sans-serif}
+html[data-activity=event_cooking] .hero__title,html[data-activity=event_cooking] .hero__subtitle{text-shadow:none}
+html[data-activity=event_cooking] .hero__brand{color:#61746b}
+html[data-design][data-activity=event_cooking] .hero__image{width:420px;max-width:44%;height:auto}
+html[data-activity=event_cooking] .contact-card--call,html[data-activity=event_cooking] .banner,html[data-activity=event_cooking] .final,html[data-activity=event_cooking] .final-cta{background:linear-gradient(135deg,#235e4d,#123e33);box-shadow:0 8px 24px #163d3020}
+html[data-activity=event_cooking] .final h2,html[data-activity=event_cooking] .final p,html[data-activity=event_cooking] .final-cta h2,html[data-activity=event_cooking] .final-cta p{color:#fff9e8}
+html[data-activity=event_cooking] .fab--call{background:#fffef9;border-color:#bd9450;color:#164c40}
+html[data-activity=event_cooking] .fab--call svg{fill:#164c40}
+html[data-activity=event_cooking] .intro__media{background:#e4edde;border-color:#d2dfd1}
+html[data-activity=event_cooking] .btn--call,html[data-activity=event_cooking] .dock__btn--call{background:linear-gradient(135deg,#235e4d,#123e33)}
+@media(max-width:640px){html[data-design][data-activity=event_cooking] .hero__image{width:220px;max-width:43%}}
+html[data-activity=event_cooking] .urgency-bar{background:#e9dfbf;color:#203c34}
+html[data-activity=event_cooking] .hero{color:#203c34}
+html[data-activity=event_cooking] .brand__name,html[data-activity=event_cooking] .brand__sub{color:#164c40}
+html[data-activity=event_cooking] .fab--call,html[data-activity=event_cooking] .fab-call .fab-circle{color:#164c40;border-color:#bd9450}
+@media(max-width:640px){html[data-activity=event_cooking] .site-contact-options{flex-direction:column}html[data-activity=event_cooking] .site-contact-options a{flex:0 0 auto;white-space:nowrap;width:100%}html[data-design=newdesign][data-activity=event_cooking] .hero__inner,html[data-design=legacy][data-activity=event_cooking] .hero__inner{flex-direction:column-reverse;text-align:center;gap:20px}html[data-design=newdesign][data-activity=event_cooking] .hero__image,html[data-design=legacy][data-activity=event_cooking] .hero__image{width:100%;max-width:100%;max-height:300px}html[data-activity=event_cooking] .hero__text-group{width:100%}}
+html[data-activity=event_cooking] .trust svg{color:#a78339}
+html[data-activity=event_cooking] .menu-btn{background:#e3ebdc}
+html[data-activity=event_cooking] .menu-btn span{background:#164c40}
+html[data-activity=event_cooking] .btn--call,html[data-activity=event_cooking] .dock__btn--call{box-shadow:0 8px 20px #163d3026}
+@media(max-width:640px){html[data-activity=event_cooking] .intro{grid-template-columns:1fr;grid-template-areas:'media' 'text' 'actions';gap:18px}html[data-activity=event_cooking] .intro__media{width:100%;min-height:0;max-height:none}html[data-activity=event_cooking] .intro__media img{width:100%;height:auto;display:block}html[data-activity=event_cooking] .intro__text{text-align:center}html[data-activity=event_cooking] .intro__actions{grid-template-columns:1fr}}

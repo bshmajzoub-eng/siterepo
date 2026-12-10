@@ -1,0 +1,12 @@
+# أسرار وبيانات خاصة بكل موقع: لا تُرفع أبداً
+/admin_user_pass.php
+/admin/config.php
+/.private/
+/.env
+*.zip
+*.bak
+backup-*/
+# ملفات المحرر
+.idea/
+.vscode/
+*.log

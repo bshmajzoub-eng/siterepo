@@ -1,0 +1,20 @@
+body {
+            background-color: #f8f9fa; /* خلفية خفيفة */
+        }
+        .main-header {
+            padding: 20px 0; /* إضافة هوامش */
+        }
+        .main-info {
+            text-align: center; /* توسيط المحتوى */
+        }
+        #about1 {
+            margin-top: 20px; /* مسافة أعلى قسم الفروع */
+        }
+        footer {
+            background-color: #343a40; /* لون خلفية الفوتر */
+            color: white; /* لون النص */
+            padding: 20px 0; /* إضافة هوامش */
+        }
+        footer a {
+            color: #ffc107; /* لون الروابط */
+        }

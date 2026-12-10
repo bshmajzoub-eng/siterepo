@@ -1,0 +1,27 @@
+.report-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(100%,520px);flex-shrink:0;padding:7px;border:1px solid #dce6e1;border-radius:20px;background:#eaf0ec;box-shadow:0 3px 14px #193b2c04;direction:rtl}
+.report-actions .report-action{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;min-height:54px;padding:9px 12px;border:1px solid transparent;border-radius:13px;background:transparent;color:#40564b;text-decoration:none;font:700 13px/1.5 Tahoma,Arial,sans-serif;transition:background .16s,border-color .16s,box-shadow .16s,transform .16s;touch-action:manipulation}
+.report-actions .report-action-icon{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid #dce6df;border-radius:10px;background:#ffffffb8;color:#357154}
+.report-actions .report-action-label{min-width:0;white-space:nowrap}
+.report-actions .report-action:hover{background:#fff;border-color:#dbe5de;box-shadow:0 3px 9px #18392b08;transform:translateY(-1px)}
+.report-actions .report-action[aria-current=page]{background:linear-gradient(135deg,#1e704d,#155336);border-color:#155336;color:white;box-shadow:0 4px 12px #15533626}
+.report-actions .report-action[aria-current=page] .report-action-icon{color:#fff;background:#ffffff1c;border-color:#ffffff26}
+.report-actions .report-action:focus-visible{outline:3px solid #ba944e;outline-offset:2px}
+.report-heading.has-report-actions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:'navigation identity';align-items:center;gap:32px}
+.report-heading.has-report-actions>div{min-width:0}
+.report-heading.has-report-actions nav.report-actions{display:grid;grid-area:navigation;width:100%;gap:6px;flex-wrap:unset}
+.report-heading.has-report-actions .report-actions .report-action{padding:9px 12px;border-radius:13px}
+.print-toolbar .report-actions{max-width:100%}
+.report-actions .report-action[data-report-action=sitemap-view]{grid-column:span 2}
+.report-heading.has-report-actions .report-identity{grid-area:identity;text-align:left;min-width:0}
+.report-identity h1{font-size:clamp(24px,2.5vw,32px);line-height:1.5;margin:0 0 8px;color:#17212b;overflow-wrap:anywhere}
+.report-heading .report-customer{margin:0;color:#65717d;font-size:14px;line-height:1.9;overflow-wrap:anywhere}
+.report-customer bdi{color:#315448;font-weight:700;white-space:nowrap}
+.report-customer-separator{display:inline-block;margin:0 7px;color:#acb9b1}
+.report-topbar{height:76px;background:#fff;border-bottom:1px solid #e2e7eb;display:flex;align-items:center;padding:0 max(16px,calc((100% - 1180px)/2));gap:12px}
+.report-brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#166534,#22a060);color:#fff;font-size:24px}
+.report-topbar strong{font-size:17px}
+@media screen{body.report-print-page{padding:0}.report-print-page .print-toolbar{width:min(1180px,calc(100% - 32px));margin:36px auto 24px}.report-print-page .print-toolbar .report-heading{width:100%;margin-bottom:12px}}
+@media(max-width:850px){.report-heading.has-report-actions{grid-template-columns:minmax(0,1fr);grid-template-areas:'identity' 'navigation';gap:20px}}
+@media(max-width:600px){.report-actions{width:100%;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:17px;padding:6px}.report-actions .report-action{min-height:53px;padding:8px 10px;gap:9px}.report-actions .report-action-icon{flex-basis:30px;width:30px;height:30px}.report-heading.has-report-actions{gap:18px}}
+@media(prefers-reduced-motion:reduce){.report-actions .report-action{transition:none}.report-actions .report-action:hover{transform:none}}
+@media print{.report-actions,.report-topbar{display:none!important}}
