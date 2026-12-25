@@ -97,8 +97,9 @@ function panel_handle_catalogue() {
     return [200, [
         'api_version' => PANEL_API_VERSION, 'activities' => $activities, 'page_fields' => $fields,
         'sections' => site_page_sections(),
-        'designs' => ['newdesign', 'khadimat2', 'khadimat3', 'legacy.php'],
+        'designs' => array_merge(['newdesign', 'khadimat2', 'khadimat3', 'legacy.php'], array_keys(site_finance_designs())),
         'colors' => ['brown', 'purple', 'blue', 'green', 'red', 'pink'],
+        'finance_designs' => array_map(static fn ($design) => array_keys($design['colors']), site_finance_designs()),
     ]];
 }
 
@@ -130,6 +131,7 @@ function panel_handle_settings($body, $server) {
     $input['cities'] = $payload['cities'] ?? [];
     if (!empty($payload['all_cities'])) $input['all_cities'] = '1';
     $input['custom_groups'] = $payload['custom_groups'] ?? [];
+    if (array_key_exists('finance', $payload)) $input['finance'] = $payload['finance'];
     if (array_key_exists('page_edits', $payload)) {
         if (!is_array($payload['page_edits'])) return panel_error(422, 'invalid_settings', '', ['errors' => ['بيانات الصفحات غير صحيحة.']]);
         $input['page_edits_json'] = json_encode((object) $payload['page_edits'], JSON_UNESCAPED_UNICODE);

@@ -1,0 +1,22 @@
+body{background:var(--dark) url('bg/green.webp') center/cover fixed no-repeat}
+html[data-color="blue"] body{background-image:url('bg/blue.webp')}
+html[data-color="gold"] body{background-image:url('bg/gold.webp')}
+html[data-color="gray"] body{background-image:url('bg/gray.webp')}
+html[data-color="red"] body{background-image:url('bg/red.webp')}
+.loan-page{width:min(640px,calc(100% - 24px));margin:24px auto 0;display:grid;gap:16px;text-align:center}
+.card,.loan-page>.loan-privacy,.loan-page>.finance-box{background:#fff;border-radius:22px;box-shadow:0 18px 50px #00000040;padding:8px 22px}
+.loan-page>.finance-box{background:var(--soft)}
+.card .finance-box{margin:14px 0}
+.hero.card{padding:0 22px 14px;overflow:hidden}
+.card-title{background:var(--primary);margin:0 -22px;padding:20px 18px 46px}
+.card-title h1{color:#fff;margin:0;font-size:clamp(23px,5vw,32px)}
+.avatar{display:grid;place-items:center;width:84px;height:84px;margin:-42px auto 10px;border-radius:50%;background:var(--soft);border:5px solid #fff;color:var(--primary);font-size:38px;font-weight:800}
+.card-name{font-size:22px;font-weight:800;color:var(--dark);margin-bottom:4px}
+.card-lead{color:#4a5872}
+.card-cities h2{font-size:18px}
+.loan-cities{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.loan-cities li{background:var(--soft);color:var(--dark);border-radius:30px;padding:4px 14px;font-weight:700;font-size:14px}
+.card .loan-features{grid-template-columns:1fr}
+.card .feature-card{position:relative;padding-inline-start:44px}
+.card .feature-card:before{content:'✓';position:absolute;inset-inline-start:16px;top:14px;color:var(--primary);font-weight:800}
+footer{background:#000000a6}

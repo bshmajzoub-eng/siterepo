@@ -39,6 +39,10 @@ function site_activity_footer_html($settings,$content) {
 
 /** Use the existing template shells and their visual hierarchy, with explicit content slots. */
 function site_render_activity($settings,$slug='index',$preview=false) {
+    if(site_finance_is_design($settings['selected_design'])) {
+        require_once __DIR__.'/site-finance-render.php';
+        return site_render_finance($settings,$slug,$preview);
+    }
     $content=site_content($settings,$slug==='privacy'?'index':$slug);
     $design=in_array($settings['selected_design'],['newdesign','khadimat2','khadimat3'],true)?$settings['selected_design']:'legacy';
     $template=file_get_contents(__DIR__.'/templates/'.$design.'/index.html');

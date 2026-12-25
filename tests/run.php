@@ -210,5 +210,65 @@ check('range over 62 days is rejected', $s === 422);
 [$s] = panel_api_dispatch(signed('GET', 'r=stats&from=nonsense&to=2026-12-01T00:00:00Z', '', $key, $now), '', $now);
 check('unparseable range is rejected', $s === 422);
 
+// --- loan designs: every page shows the cost and the terms, and nothing is published without them
+$finance = [
+    'product' => 'loans', 'rate_bp' => 200, 'fee_bp' => 0, 'min_months' => 12, 'max_months' => 60, 'max_apr_bp' => 372,
+    'example_amount' => 5000000, 'example_months' => 12, 'example_profit' => 100000, 'example_fees' => 0, 'example_total' => 5100000,
+    'example_installment' => 425000, 'example_apr_bp' => 372, 'amount_min' => 0, 'amount_max' => 0,
+    'disclaimer' => 'الموقع يقدم خدمة تنسيق ووساطة، وليس بنكاً ولا يقدم تمويلاً مباشراً، والموافقة لدى الجهة المقرضة.',
+];
+$loan = ['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $finance, 'cities' => ['الرياض', 'الخرج']] + $good;
+$without = $loan; unset($without['finance']);
+[$s, $p] = put($without, $key, $now);
+check('a loan design without cost data is rejected', $s === 422 && ($p['error'] ?? '') === 'invalid_settings', json_encode($p, JSON_UNESCAPED_UNICODE));
+[$s] = put(['finance' => ['min_months' => 2] + $finance] + $loan, $key, $now);
+check('a term under three months is rejected', $s === 422);
+[$s] = put(['finance' => ['example_total' => 5000000] + $finance] + $loan, $key, $now);
+check('an example that does not add up is rejected', $s === 422);
+[$s] = put(['colorpage' => 'brown'] + $loan, $key, $now);
+check('a loan design takes only its own colours', $s === 422);
+[$s] = put(['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $finance] + $furniture, $key, $now);
+check('loan designs are for custom_service only', $s === 422);
+
+$text = static function ($html) {
+    $doc = new DOMDocument(); $previous = libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET);
+    libxml_clear_errors(); libxml_use_internal_errors($previous);
+    return [new DOMXPath($doc), $doc->textContent];
+};
+foreach (site_finance_designs() as $design => $definition) {
+    foreach (array_keys($definition['colors']) as $color) {
+        [$s, $p] = put(['selected_design' => $design, 'colorpage' => $color] + $loan, $key, $now);
+        check("$design/$color is published", $s === 200, json_encode($p, JSON_UNESCAPED_UNICODE));
+    }
+    $settings = site_load_settings();
+    foreach (['index', 'g1', 'g2', 'privacy'] as $slug) {
+        [$xp, $body] = $text(site_render($settings, $slug));
+        check("$design $slug shows the cost box", $xp->query('//*[@data-finance-box]//*[@data-finance]')->length === 6 && strpos($body, '3.72%') !== false && strpos($body, '51,000') !== false);
+        check("$design $slug has one heading", $xp->query('//h1')->length === 1);
+        check("$design $slug has call and WhatsApp buttons", $xp->query('//a[starts-with(@href,"tel:")]')->length >= 2 && $xp->query('//a[contains(@href,"wa.me/")]')->length >= 2);
+        check("$design $slug lists no finance company for loans", $xp->query('//a[@data-provider]')->length === 0);
+    }
+    check("$design avoids words the ad policy rejects", !preg_match('/القروض|سريع|فوري|مضمون/u', $text(site_render($settings, 'privacy'))[1]));
+}
+[$xp, $body] = $text(site_render(site_load_settings(), 'index'));
+$card = $text(site_render(['selected_design' => 'loan_card', 'colorpage' => 'green'] + site_load_settings(), 'index'))[1];
+check('the card design lists every covered city', strpos($card, 'الخرج') !== false && strpos($card, 'الرياض') !== false);
+
+$advance = ['product' => 'cash-advance', 'amount_min' => 30000, 'amount_max' => 200000] + $finance;
+[$s, $p] = put(['selected_design' => 'loan_guide', 'colorpage' => 'blue', 'finance' => $advance] + $loan, $key, $now);
+check('a cash-advance guide page is published', $s === 200, json_encode($p, JSON_UNESCAPED_UNICODE));
+[$xp] = $text(site_render(site_load_settings(), 'index'));
+check('cash-advance pages list the finance companies', $xp->query('//a[@data-provider]')->length === 3);
+
+// Saving from the site's own admin form, which sends no cost data, keeps it.
+$form = site_load_settings();
+[$saved, $errors] = site_validate_settings(['activity_type' => 'custom_service', 'selected_groups' => $form['selected_groups'], 'primary_group' => $form['primary_group'],
+    'custom_groups' => $form['custom_groups'], 'client_name' => $form['client_name'], 'phone_number' => $form['phone_number'], 'cities' => $form['cities'],
+    'selected_design' => $form['selected_design'], 'colorpage' => $form['colorpage'], 'content_mode' => 'manual', 'about' => $form['about'], 'address' => $form['address']], $form);
+check('the admin form keeps the cost data', !$errors && $saved['finance'] === $form['finance'], implode(' | ', $errors));
+[$s, $p] = put(['selected_design' => 'newdesign', 'colorpage' => 'brown'] + $good, $key, $now);
+check('leaving the loan design drops the cost data', $s === 200 && site_load_settings()['finance'] === [], json_encode($p, JSON_UNESCAPED_UNICODE));
+
 echo "\n".($failed === 0 ? 'OK' : 'FAILED').": $passed passed, $failed failed\n";
 exit($failed === 0 ? 0 : 1);

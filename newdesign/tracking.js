@@ -5,6 +5,14 @@ document.addEventListener('click', function (event) {
   const href = link.getAttribute('href');
   const isCall = href.startsWith('tel:');
   const isWhatsApp = href.startsWith('https://wa.me/');
+  if (link.hasAttribute && link.hasAttribute('data-provider')) {
+    // A visit to a finance company's own site: recorded, but it is not a contact with the advertiser.
+    const record = new URL('set_counter_hour.php', window.location.href);
+    record.searchParams.set('button_type', 'provider');
+    record.searchParams.set('design', document.body?.dataset.reportDesign || '');
+    fetch(record, {method: 'GET', keepalive: true, cache: 'no-store'}).catch(() => {});
+    return;
+  }
   if (!isCall && !isWhatsApp) return;
   const floating = link.matches('.floating-btn, .fab--call, .fab--wa, .fab-circle, .dock__btn');
   const type = isCall ? (floating ? 'call_fab' : 'call_normal') : (floating ? 'whatsapp_fab' : 'whatsapp_normal');

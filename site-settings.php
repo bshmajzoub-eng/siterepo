@@ -4,6 +4,7 @@ require_once __DIR__ . '/site-short-links.php';
 require_once __DIR__ . '/site-activity-settings.php';
 require_once __DIR__ . '/site-page-edits.php';
 require_once __DIR__ . '/site-settings-store.php';
+require_once __DIR__ . '/site-finance.php';
 
 function site_escape($value) {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -24,6 +25,7 @@ function site_defaults() {
         'page_edits' => [],
         'custom_groups' => [],
         'central_google' => [],
+        'finance' => [],
         'content_mode' => 'generated', 'about' => '', 'address' => '', 'meta_name' => '',
         'verification' => '', 'business_address' => '', 'working_hours' => '', 'license_number' => ''
     ];
@@ -49,7 +51,7 @@ function site_normalize_loaded_settings($loaded) {
     if (!isset($loaded['cities'])) {
         $settings['cities'] = array_values(array_filter(array_map('trim', preg_split('/[،,]|\s+و(?=جدة|الدمام|الرياض)/u', $settings['target_cities']))));
     }
-    if (!in_array($settings['selected_design'], ['newdesign','khadimat2','khadimat3','legacy.php'], true)) $settings['selected_design'] = 'legacy.php';
+    if (!in_array($settings['selected_design'], ['newdesign','khadimat2','khadimat3','legacy.php'], true) && !site_finance_is_design($settings['selected_design'])) $settings['selected_design'] = 'legacy.php';
     if (!$settings['phone_number2']) $settings['phone_number2'] = $settings['phone_number'];
     return $settings;
 }
@@ -162,8 +164,10 @@ function site_validate_settings($input, $current, $newContent = false) {
     }
     if (!$settings['phone_number2']) $settings['phone_number2'] = $settings['phone_number'];
     $choices = [
-        'selected_design'=>['newdesign','khadimat2','khadimat3','legacy.php'],
-        'colorpage'=>['brown','purple','blue','green','red','pink'],
+        'selected_design'=>array_merge(['newdesign','khadimat2','khadimat3','legacy.php'], array_keys(site_finance_designs())),
+        'colorpage'=>site_finance_is_design($input['selected_design'] ?? null)
+            ? array_keys(site_finance_designs()[$input['selected_design']]['colors'])
+            : ['brown','purple','blue','green','red','pink'],
         'service_period'=>['monthly','hourly','both'], 'nationality'=>['general','african'],
         'worker_label'=>['all','khadimat','shghalat','amilat'], 'service_kind'=>['domestic','cooking','both'],
         'content_mode'=>['generated','manual']
@@ -177,6 +181,14 @@ function site_validate_settings($input, $current, $newContent = false) {
     foreach ($choices as $key=>$allowed) {
         if (!is_string($input[$key] ?? null) || !in_array($input[$key], $allowed, true)) $errors[] = 'اختر قيمة صحيحة للإعدادات.';
         else $settings[$key] = $input[$key];
+    }
+    // The loan designs publish cost data, so they are refused without it. A form that does not send it keeps it.
+    $settings['finance'] = [];
+    if (site_finance_is_design($input['selected_design'] ?? null)) {
+        if (($settings['activity_type'] ?? '') !== 'custom_service') $errors[] = 'تصاميم القروض للخدمة المخصصة فقط.';
+        $finance = array_key_exists('finance', $input) ? $input['finance'] : ($current['finance'] ?? []);
+        [$settings['finance'], $financeErrors] = site_finance_validate($finance);
+        $errors = array_merge($errors, $financeErrors);
     }
     $settings['all_cities'] = !empty($input['all_cities']);
     $settings['cities'] = array_values(array_unique(array_filter(array_map('trim', array_filter((array)($input['cities'] ?? []), 'is_string')))));
