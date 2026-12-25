@@ -66,6 +66,8 @@ function site_periods($settings) {
     return $settings['service_period'] === 'both' ? ['month','hour'] : [$settings['service_period'] === 'monthly' ? 'month' : 'hour'];
 }
 function site_services($settings) {
+    // The loan designs are one-page sites: every ad opens the home page.
+    if (site_finance_is_design($settings['selected_design'] ?? null)) return [];
     if (($settings['activity_type'] ?? 'domestic_services') !== 'domestic_services') {
         $services = [];
         foreach ((array)$settings['selected_groups'] as $groupId) {
@@ -182,12 +184,12 @@ function site_validate_settings($input, $current, $newContent = false) {
         if (!is_string($input[$key] ?? null) || !in_array($input[$key], $allowed, true)) $errors[] = 'اختر قيمة صحيحة للإعدادات.';
         else $settings[$key] = $input[$key];
     }
-    // The loan designs publish cost data, so they are refused without it. A form that does not send it keeps it.
+    // The loan designs print the panel's data, so they are refused without it. A form that does not send it keeps it.
     $settings['finance'] = [];
     if (site_finance_is_design($input['selected_design'] ?? null)) {
         if (($settings['activity_type'] ?? '') !== 'custom_service') $errors[] = 'تصاميم القروض للخدمة المخصصة فقط.';
         $finance = array_key_exists('finance', $input) ? $input['finance'] : ($current['finance'] ?? []);
-        [$settings['finance'], $financeErrors] = site_finance_validate($finance);
+        [$settings['finance'], $financeErrors] = site_finance_validate($finance, $input['selected_design']);
         $errors = array_merge($errors, $financeErrors);
     }
     $settings['all_cities'] = !empty($input['all_cities']);

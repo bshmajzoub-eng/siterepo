@@ -210,76 +210,73 @@ check('range over 62 days is rejected', $s === 422);
 [$s] = panel_api_dispatch(signed('GET', 'r=stats&from=nonsense&to=2026-12-01T00:00:00Z', '', $key, $now), '', $now);
 check('unparseable range is rejected', $s === 422);
 
-// --- loan designs: every page shows the cost and the terms, and nothing is published without them
-$finance = [
-    'product' => 'loans', 'rate_bp' => 200, 'fee_bp' => 0, 'min_months' => 12, 'max_months' => 60, 'max_apr_bp' => 373,
-    'example_amount' => 5000000, 'example_months' => 12, 'example_profit' => 100000, 'example_fees' => 0, 'example_total' => 5100000,
-    'example_installment' => 425000, 'example_apr_bp' => 373, 'amount_min' => 0, 'amount_max' => 0,
-    'disclaimer' => 'الموقع يقدم خدمة تنسيق ووساطة، وليس بنكاً ولا يقدم تمويلاً مباشراً، والموافقة لدى الجهة المقرضة.',
+// --- loan designs: one page per site, copied from the owner's own loan and advance sites
+$loans = ['product' => 'loans', 'title' => 'حلول لتنظيم المديونيات بخطوات مدروسة', 'lines' => [
+    'نسبة مرابحة سنوية تبدأ من 2% (حسب البنك والملف الائتماني للعميل)', 'مدة سداد مرنة من 12 إلى 60 شهر',
+    'مثال توضيحي: قرض بمبلغ 50,000 ريال لمدة 12 شهراً بنسبة 2%', 'ملاحظة: خدماتنا لا تشمل القطاع الخاص',
+]];
+$advance = ['product' => 'cash-advance', 'amount_min' => 30000, 'amount_max' => 200000];
+$dataOf = static fn ($design) => site_finance_designs()[$design]['product'] === 'loans' ? $loans : $advance;
+$loan = ['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $loans, 'cities' => ['الرياض', 'الخرج']] + $good;
+$refused = [
+    'without its data' => ['finance' => null],
+    'with the data of an advance' => ['finance' => $advance],
+    'without a title' => ['finance' => ['title' => ''] + $loans],
+    'with a phone number in a line' => ['finance' => ['lines' => [...$loans['lines'], 'راسلنا على 0500000000']] + $loans],
+    'with a colour of another design' => ['colorpage' => 'purple'],
+    'for another activity' => $furniture,
+    'as an advance without amounts' => ['selected_design' => 'loan_compact', 'finance' => ['product' => 'cash-advance']],
 ];
-$loan = ['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $finance, 'cities' => ['الرياض', 'الخرج']] + $good;
-$without = $loan; unset($without['finance']);
-[$s, $p] = put($without, $key, $now);
-check('a loan design without cost data is rejected', $s === 422 && ($p['error'] ?? '') === 'invalid_settings', json_encode($p, JSON_UNESCAPED_UNICODE));
-[$s] = put(['finance' => ['min_months' => 2] + $finance] + $loan, $key, $now);
-check('a term under three months is rejected', $s === 422);
-[$s] = put(['finance' => ['example_total' => 5000000] + $finance] + $loan, $key, $now);
-check('an example that does not add up is rejected', $s === 422);
-[$s] = put(['colorpage' => 'brown'] + $loan, $key, $now);
-check('a loan design takes only its own colours', $s === 422);
-[$s] = put(['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $finance] + $furniture, $key, $now);
-check('loan designs are for custom_service only', $s === 422);
+foreach ($refused as $label => $change) {
+    [$s, $p] = put($change + $loan, $key, $now);
+    if ($label === 'for another activity') [$s, $p] = put(['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $loans] + $furniture, $key, $now);
+    check("a loan page $label is rejected", $s === 422 && ($p['error'] ?? '') === 'invalid_settings', json_encode($p, JSON_UNESCAPED_UNICODE));
+}
 
 $text = static function ($html) {
     $doc = new DOMDocument(); $previous = libxml_use_internal_errors(true);
     $doc->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET);
     libxml_clear_errors(); libxml_use_internal_errors($previous);
+    foreach (iterator_to_array((new DOMXPath($doc))->query('//style | //script')) as $node) $node->parentNode->removeChild($node);
     return [new DOMXPath($doc), $doc->textContent];
 };
+$invented = '/APR\) في المثال|التكلفة والشروط|خطوات الطلب|القروض|سريع|مضمون/u';
 foreach (site_finance_designs() as $design => $definition) {
     foreach (array_keys($definition['colors']) as $color) {
-        [$s, $p] = put(['selected_design' => $design, 'colorpage' => $color] + $loan, $key, $now);
+        [$s, $p] = put(['selected_design' => $design, 'colorpage' => $color, 'finance' => $dataOf($design)] + $loan, $key, $now);
         check("$design/$color is published", $s === 200, json_encode($p, JSON_UNESCAPED_UNICODE));
     }
-    $settings = site_load_settings();
-    foreach (['index', 'g1', 'g2', 'privacy'] as $slug) {
-        [$xp, $body] = $text(site_render($settings, $slug));
-        check("$design $slug shows the cost box", $xp->query('//*[@data-finance-box]//*[@data-finance]')->length === 6 && strpos($body, '3.73%') !== false && strpos($body, '51,000') !== false);
-        check("$design $slug has one heading", $xp->query('//h1')->length === 1);
-        check("$design $slug has call and WhatsApp buttons", $xp->query('//a[starts-with(@href,"tel:")]')->length >= 2 && $xp->query('//a[contains(@href,"wa.me/")]')->length >= 2);
-        check("$design $slug lists no finance company for loans", $xp->query('//a[@data-provider]')->length === 0);
-    }
-    check("$design avoids words the ad policy rejects", !preg_match('/القروض|سريع|فوري|مضمون/u', $text(site_render($settings, 'privacy'))[1]));
-}
-[$xp, $body] = $text(site_render(site_load_settings(), 'index'));
-$card = $text(site_render(['selected_design' => 'loan_card', 'colorpage' => 'green'] + site_load_settings(), 'index'))[1];
-check('the card design lists every covered city', strpos($card, 'الخرج') !== false && strpos($card, 'الرياض') !== false);
-
-$advance = ['product' => 'cash-advance', 'amount_min' => 30000, 'amount_max' => 200000] + $finance;
-[$s, $p] = put(['selected_design' => 'loan_guide', 'colorpage' => 'blue', 'finance' => $advance] + $loan, $key, $now);
-check('a cash-advance guide page is published', $s === 200, json_encode($p, JSON_UNESCAPED_UNICODE));
-[$xp] = $text(site_render(site_load_settings(), 'index'));
-check('cash-advance pages list the finance companies', $xp->query('//a[@data-provider]')->length === 3);
-
-$from = ['rate_is_minimum' => true, 'conditions' => ['موظف حكومي', 'لا نخدم من عليه التزام عقاري']] + $finance;
-foreach (array_keys(site_finance_designs()) as $design) {
-    [$s, $p] = put(['selected_design' => $design, 'colorpage' => 'blue', 'finance' => $from] + $loan, $key, $now);
+    check("$design has a home page only", array_column($p['pages'] ?? [], 'slug') === ['index', 'privacy'], json_encode($p['pages'] ?? null));
+    check("$design passes the content audit", ($p['audit']['issue_count'] ?? -1) === 0, json_encode($p['audit'] ?? null, JSON_UNESCAPED_UNICODE));
     [$xp, $body] = $text(site_render(site_load_settings(), 'index'));
-    check("$design says where the rate starts and claims no ceiling", $s === 200 && strpos($body, 'يبدأ من 2%') !== false && strpos($body, 'أعلى معدل') === false && strpos($body, 'حتى 2%') === false, json_encode($p, JSON_UNESCAPED_UNICODE));
-    check("$design lists the client's conditions", $xp->query('//*[@data-finance="conditions"]//li')->length === 2);
+    check("$design has one heading", $xp->query('//h1')->length === 1);
+    check("$design has inline and floating call and WhatsApp buttons", $xp->query('//a[starts-with(@href,"tel:") and contains(@class,"floating-btn")]')->length === 1
+        && $xp->query('//a[contains(@href,"wa.me/966") and contains(@class,"floating-btn")]')->length === 1
+        && $xp->query('//a[starts-with(@href,"tel:")]')->length >= 2 && $xp->query('//a[contains(@href,"wa.me/966")]')->length === 2);
+    check("$design adds no section the owner's page does not have", !preg_match($invented, $body), $body);
+    check("$design loads nothing from another host", $xp->query('//link[@rel="stylesheet" and contains(@href,"//")] | //img[contains(@src,"//")]')->length === 0);
 }
-[$s] = put(['finance' => ['conditions' => ['راسلنا على 0500000000']] + $finance] + $loan, $key, $now);
-check('a phone number in the conditions is rejected', $s === 422);
-[$s] = put(['selected_design' => 'loan_guide', 'colorpage' => 'blue', 'finance' => $advance] + $loan, $key, $now);
+[$s] = put($loan, $key, $now);
+[$xp, $body] = $text(site_render(site_load_settings(), 'index'));
+check('the card lists every covered city as a branch', $xp->query('//*[contains(@class,"city-badge")]')->length === 2 && strpos($body, 'الخرج') !== false);
+check('the card prints the checklist it was sent', $xp->query('//ul[contains(@class,"checklist")]/li')->length === 4 && strpos($body, '50,000') !== false);
+[$s] = put(['all_cities' => true, 'cities' => []] + $loan, $key, $now);
+check('the whole country is one branch', $s === 200 && strpos($text(site_render(site_load_settings(), 'index'))[1], 'جميع مدن السعودية') !== false);
+[$s] = put(['selected_design' => 'loan_compact', 'finance' => $advance] + $loan, $key, $now);
+[$xp, $body] = $text(site_render(site_load_settings(), 'index'));
+check('the advance card shows the amounts and no cost', strpos($body, 'نعطي سلف من 300 لـ 2,000 ريال') !== false && !preg_match('/%|مرابحة|سداد/u', $body), $body);
+[$s] = put(['selected_design' => 'loan_guide', 'finance' => $advance] + $loan, $key, $now);
+[$xp, $body] = $text(site_render(site_load_settings(), 'index'));
+check('the advance guide links to the finance companies', $xp->query('//a[@data-provider]')->length === 3 && !preg_match('/\{[a-z]+\}|\{\{|\$/', $body));
 
-// Saving from the site's own admin form, which sends no cost data, keeps it.
+// Saving from the site's own admin form, which does not send the page data, keeps it.
 $form = site_load_settings();
 [$saved, $errors] = site_validate_settings(['activity_type' => 'custom_service', 'selected_groups' => $form['selected_groups'], 'primary_group' => $form['primary_group'],
     'custom_groups' => $form['custom_groups'], 'client_name' => $form['client_name'], 'phone_number' => $form['phone_number'], 'cities' => $form['cities'],
     'selected_design' => $form['selected_design'], 'colorpage' => $form['colorpage'], 'content_mode' => 'manual', 'about' => $form['about'], 'address' => $form['address']], $form);
-check('the admin form keeps the cost data', !$errors && $saved['finance'] === $form['finance'], implode(' | ', $errors));
+check('the admin form keeps the page data', !$errors && $saved['finance'] === $form['finance'], implode(' | ', $errors));
 [$s, $p] = put(['selected_design' => 'newdesign', 'colorpage' => 'brown'] + $good, $key, $now);
-check('leaving the loan design drops the cost data', $s === 200 && site_load_settings()['finance'] === [], json_encode($p, JSON_UNESCAPED_UNICODE));
+check('leaving the loan design drops the page data', $s === 200 && site_load_settings()['finance'] === [], json_encode($p, JSON_UNESCAPED_UNICODE));
 
 echo "\n".($failed === 0 ? 'OK' : 'FAILED').": $passed passed, $failed failed\n";
 exit($failed === 0 ? 0 : 1);

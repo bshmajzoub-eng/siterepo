@@ -39,8 +39,6 @@ function site_content_audit($settings) {
                 $add($slug,$field,'duplicate','النص مطابق بعد تسوية الكتابة العربية لصفحة «'.$pages[$other].'».','خصّص النص بحسب نطاق الخدمة؛ راجع الصفحتين قبل التعديل.',[$other]);
             } else $seen[$field][$normalized]=$slug;
         }
-        if(site_finance_is_design($settings['selected_design']))foreach(['apr','rate','term','fees','example','disclaimer'] as $part)
-            if(!$xp->query('//*[@data-finance-box]//*[@data-finance="'.$part.'"]')->length)$add($slug,'terms','missing','صندوق التكلفة والشروط ناقص في الصفحة.','أعد إرسال بيانات القرض من منتشر.');
         if($xp->query('//h1')->length!==1)$add($slug,'headline','heading_count','الصفحة لا تحتوي عنواناً رئيسياً واحداً ظاهراً في بنيتها.','راجع إظهار الواجهة والعنوان في المعاينة.');
         if($slug==='privacy')continue;
         $content=site_content($settings,$slug);$edit=site_page_edit($settings,$slug);
