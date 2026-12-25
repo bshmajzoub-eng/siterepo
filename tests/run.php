@@ -212,9 +212,9 @@ check('unparseable range is rejected', $s === 422);
 
 // --- loan designs: every page shows the cost and the terms, and nothing is published without them
 $finance = [
-    'product' => 'loans', 'rate_bp' => 200, 'fee_bp' => 0, 'min_months' => 12, 'max_months' => 60, 'max_apr_bp' => 372,
+    'product' => 'loans', 'rate_bp' => 200, 'fee_bp' => 0, 'min_months' => 12, 'max_months' => 60, 'max_apr_bp' => 373,
     'example_amount' => 5000000, 'example_months' => 12, 'example_profit' => 100000, 'example_fees' => 0, 'example_total' => 5100000,
-    'example_installment' => 425000, 'example_apr_bp' => 372, 'amount_min' => 0, 'amount_max' => 0,
+    'example_installment' => 425000, 'example_apr_bp' => 373, 'amount_min' => 0, 'amount_max' => 0,
     'disclaimer' => 'الموقع يقدم خدمة تنسيق ووساطة، وليس بنكاً ولا يقدم تمويلاً مباشراً، والموافقة لدى الجهة المقرضة.',
 ];
 $loan = ['selected_design' => 'loan_card', 'colorpage' => 'blue', 'finance' => $finance, 'cities' => ['الرياض', 'الخرج']] + $good;
@@ -244,7 +244,7 @@ foreach (site_finance_designs() as $design => $definition) {
     $settings = site_load_settings();
     foreach (['index', 'g1', 'g2', 'privacy'] as $slug) {
         [$xp, $body] = $text(site_render($settings, $slug));
-        check("$design $slug shows the cost box", $xp->query('//*[@data-finance-box]//*[@data-finance]')->length === 6 && strpos($body, '3.72%') !== false && strpos($body, '51,000') !== false);
+        check("$design $slug shows the cost box", $xp->query('//*[@data-finance-box]//*[@data-finance]')->length === 6 && strpos($body, '3.73%') !== false && strpos($body, '51,000') !== false);
         check("$design $slug has one heading", $xp->query('//h1')->length === 1);
         check("$design $slug has call and WhatsApp buttons", $xp->query('//a[starts-with(@href,"tel:")]')->length >= 2 && $xp->query('//a[contains(@href,"wa.me/")]')->length >= 2);
         check("$design $slug lists no finance company for loans", $xp->query('//a[@data-provider]')->length === 0);

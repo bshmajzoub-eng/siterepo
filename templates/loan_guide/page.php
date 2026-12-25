@@ -14,7 +14,7 @@ return static function (array $view) {
                 . '<a class="loan-btn loan-btn--outline" data-provider="' . $key . '" href="' . $provider['url'] . '" target="_blank" rel="noopener nofollow">الموقع الرسمي لـ ' . $provider['name'] . '</a></article>';
         }
         $options = '<section class="loan-section providers" id="options"><h2>جهات رسمية يمكنك الاطلاع عليها</h2><div class="provider-grid">' . $cards . '</div>'
-            . '<p class="providers-note">هذا الموقع مستقل ولا يمنح التمويل ولا يُعد ذكر هذه الجهات شراكة معها. التقديم والموافقة لدى الجهة المختارة وفق شروطها.</p></section>';
+            . '<p class="providers-note">ذكر هذه الجهات لا يعني وجود شراكة معها. التقديم والموافقة لدى الجهة المختارة وفق شروطها.</p></section>';
     }
     $journey = '';
     foreach (site_services($settings) as $id => $label) {
