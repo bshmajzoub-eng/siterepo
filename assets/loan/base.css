@@ -28,6 +28,7 @@ p{margin:0 0 12px}
 .finance-box dd{margin:0;font-weight:700;color:var(--dark)}
 .finance-example{background:#fff;border-radius:11px;padding:14px;margin-bottom:14px}
 .finance-example p,.finance-disclaimer{margin:0}
+.finance-conditions ul{margin:0;padding-inline-start:20px}
 .finance-disclaimer{font-size:13px;color:#4a5872}
 .loan-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .feature-card{background:#fff;border:1px solid #e3e9f1;border-radius:14px;padding:16px;text-align:start}

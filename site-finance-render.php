@@ -46,8 +46,12 @@ function site_finance_box($finance) {
     $row = static function ($key, $label, $value) {
         return '<div data-finance="' . $key . '"><dt>' . $label . '</dt><dd>' . $value . '</dd></div>';
     };
-    $rows = $row('apr', 'أعلى معدل نسبة سنوي (APR) شاملاً الرسوم', '<bdi>' . site_finance_percent($finance['max_apr_bp']) . '</bdi>')
-        . $row('rate', 'هامش المرابحة السنوي الثابت', 'حتى <bdi>' . site_finance_percent($finance['rate_bp']) . '</bdi>')
+    // Cost data saved before 0.3.0 has neither of these.
+    $minimum = !empty($finance['rate_is_minimum']);
+    $rows = $row('apr', $minimum ? 'معدل النسبة السنوي (APR) في المثال أدناه' : 'أعلى معدل نسبة سنوي (APR) شاملاً الرسوم', '<bdi>' . site_finance_percent($finance['max_apr_bp']) . '</bdi>')
+        . $row('rate', 'هامش المرابحة السنوي الثابت', $minimum
+            ? 'يبدأ من <bdi>' . site_finance_percent($finance['rate_bp']) . '</bdi> ويتحدد حسب جهة التمويل والملف الائتماني'
+            : 'حتى <bdi>' . site_finance_percent($finance['rate_bp']) . '</bdi>')
         . $row('term', 'مدة السداد', 'من ' . $finance['min_months'] . ' إلى ' . $finance['max_months'] . ' ' . site_finance_months($finance['max_months']))
         . $row('fees', 'الرسوم', $finance['fee_bp'] ? '<bdi>' . site_finance_percent($finance['fee_bp']) . '</bdi> من المبلغ' : 'لا توجد رسوم إضافية');
     if ($finance['amount_max']) {
@@ -57,7 +61,12 @@ function site_finance_box($finance) {
         . ': تكلفة المرابحة ' . site_finance_money($finance['example_profit']) . ' ريال، والرسوم ' . site_finance_money($finance['example_fees'])
         . ' ريال، وإجمالي السداد ' . site_finance_money($finance['example_total']) . ' ريال، بقسط شهري تقريبي ' . site_finance_money($finance['example_installment'])
         . ' ريال. معدل النسبة السنوي في هذا المثال ' . site_finance_percent($finance['example_apr_bp']) . '.';
-    return '<section class="finance-box" data-finance-box id="terms" aria-labelledby="terms-title"><h2 id="terms-title">التكلفة والشروط</h2><dl>' . $rows . '</dl>'
+    $conditions = '';
+    if (!empty($finance['conditions'])) {
+        $conditions = '<div class="finance-example finance-conditions" data-finance="conditions"><h3>شروط الخدمة</h3><ul>'
+            . implode('', array_map(static fn ($line) => '<li>' . site_escape($line) . '</li>', $finance['conditions'])) . '</ul></div>';
+    }
+    return '<section class="finance-box" data-finance-box id="terms" aria-labelledby="terms-title"><h2 id="terms-title">التكلفة والشروط</h2><dl>' . $rows . '</dl>' . $conditions
         . '<div class="finance-example" data-finance="example"><h3>مثال توضيحي</h3><p>' . site_escape($example) . '</p></div>'
         . '<p class="finance-disclaimer" data-finance="disclaimer">' . nl2br(site_escape($finance['disclaimer'])) . '</p></section>';
 }

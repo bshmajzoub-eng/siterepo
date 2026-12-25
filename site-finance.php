@@ -56,6 +56,16 @@ function site_finance_validate($input) {
         if (!is_int($value) || $value < $low || $value > $high) return [[], ['بيانات التكلفة ناقصة أو خارج الحدود: ' . $key . '.']];
         $clean[$key] = $value;
     }
+    // Only the lowest rate is known: the page then says «starts from» and claims no ceiling.
+    $clean['rate_is_minimum'] = ($input['rate_is_minimum'] ?? false) === true;
+    $conditions = $input['conditions'] ?? [];
+    if (!is_array($conditions) || count($conditions) > 10) return [[], ['شروط العميل حتى 10 أسطر.']];
+    $clean['conditions'] = [];
+    foreach ($conditions as $line) {
+        $line = is_string($line) ? trim($line) : '';
+        if ($line === '' || mb_strlen($line) > 120 || preg_match('/\d{7,}|https?:|www\./iu', $line)) return [[], ['كل شرط سطر قصير بلا أرقام هواتف ولا روابط.']];
+        $clean['conditions'][] = $line;
+    }
     $disclaimer = is_string($input['disclaimer'] ?? null) ? trim($input['disclaimer']) : '';
     if (mb_strlen($disclaimer) < 40 || mb_strlen($disclaimer) > 1500) return [[], ['إخلاء المسؤولية مطلوب (من 40 إلى 1500 حرف).']];
     $clean['disclaimer'] = $disclaimer;

@@ -261,6 +261,17 @@ check('a cash-advance guide page is published', $s === 200, json_encode($p, JSON
 [$xp] = $text(site_render(site_load_settings(), 'index'));
 check('cash-advance pages list the finance companies', $xp->query('//a[@data-provider]')->length === 3);
 
+$from = ['rate_is_minimum' => true, 'conditions' => ['موظف حكومي', 'لا نخدم من عليه التزام عقاري']] + $finance;
+foreach (array_keys(site_finance_designs()) as $design) {
+    [$s, $p] = put(['selected_design' => $design, 'colorpage' => 'blue', 'finance' => $from] + $loan, $key, $now);
+    [$xp, $body] = $text(site_render(site_load_settings(), 'index'));
+    check("$design says where the rate starts and claims no ceiling", $s === 200 && strpos($body, 'يبدأ من 2%') !== false && strpos($body, 'أعلى معدل') === false && strpos($body, 'حتى 2%') === false, json_encode($p, JSON_UNESCAPED_UNICODE));
+    check("$design lists the client's conditions", $xp->query('//*[@data-finance="conditions"]//li')->length === 2);
+}
+[$s] = put(['finance' => ['conditions' => ['راسلنا على 0500000000']] + $finance] + $loan, $key, $now);
+check('a phone number in the conditions is rejected', $s === 422);
+[$s] = put(['selected_design' => 'loan_guide', 'colorpage' => 'blue', 'finance' => $advance] + $loan, $key, $now);
+
 // Saving from the site's own admin form, which sends no cost data, keeps it.
 $form = site_load_settings();
 [$saved, $errors] = site_validate_settings(['activity_type' => 'custom_service', 'selected_groups' => $form['selected_groups'], 'primary_group' => $form['primary_group'],
