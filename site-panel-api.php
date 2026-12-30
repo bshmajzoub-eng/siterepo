@@ -7,9 +7,11 @@
  *   GET  ?r=catalogue   activities, groups, editable pages and fields the panel may fill in
  *   PUT  ?r=settings    replaces the site's settings (validated by the same rules as the admin form)
  *   GET  ?r=stats&from=&to=   visits and call/WhatsApp taps per UTC hour
+ *   POST ?r=login       a one-time token that signs the panel's owner into the admin pages (admin-magic.php)
  */
 require_once __DIR__.'/site-settings.php';
 require_once __DIR__.'/site-panel-auth.php';
+require_once __DIR__.'/admin-auth.php';
 
 const PANEL_API_VERSION = 1;
 const PANEL_MAX_BODY = 1048576;
@@ -37,6 +39,7 @@ function panel_api_dispatch($server, $body, $now = null) {
         if ($route === 'catalogue' && $method === 'GET') return panel_handle_catalogue();
         if ($route === 'settings' && $method === 'PUT') return panel_handle_settings($body, $server);
         if ($route === 'stats' && $method === 'GET') return panel_handle_stats($query);
+        if ($route === 'login' && $method === 'POST') return panel_handle_login();
     } catch (Throwable $error) {
         error_log('[panel] '.$route.' failed: '.get_class($error));
         return panel_error(500, 'internal_error');
@@ -156,6 +159,11 @@ function panel_handle_settings($body, $server) {
     foreach (site_services($settings) as $slug => $label) $pages[] = ['slug' => $slug, 'label' => $label, 'path' => site_page_href($settings, $slug)];
     $pages[] = ['slug' => 'privacy', 'path' => 'privacy.php'];
     return [200, ['revision' => (int) $saved['revision'], 'host' => $host, 'pages' => $pages, 'audit' => $report]];
+}
+
+function panel_handle_login() {
+    if (admin_auth_credentials() === null) return panel_error(409, 'no_admin_login', 'دخول المسؤول غير مهيأ على هذا الموقع.');
+    return [200, ['token' => panel_login_issue(), 'expires_in' => PANEL_LOGIN_SECONDS]];
 }
 
 function panel_parse_utc($value) {

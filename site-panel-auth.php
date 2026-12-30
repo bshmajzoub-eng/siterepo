@@ -13,6 +13,7 @@ require_once __DIR__.'/traffic.php';
 
 const PANEL_SIGNATURE_WINDOW = 300;
 const PANEL_NONCE_KEEP = 600;
+const PANEL_LOGIN_SECONDS = 60;
 
 function panel_link_path() {
     return site_store_directory().'/panel.json';
@@ -106,4 +107,51 @@ function panel_authenticate($server, $body, $now = null, $db = null) {
         if ($own && $db instanceof mysqli) $db->close();
     }
     return $fresh ? [200, 'ok'] : [401, 'replayed'];
+}
+
+function panel_login_db() {
+    $db = traffic_db();
+    $db->query('CREATE TABLE IF NOT EXISTS panel_logins (token_hash CHAR(64) PRIMARY KEY, expires_at INT UNSIGNED NOT NULL) ENGINE=InnoDB');
+    return $db;
+}
+
+/** A one-time sign-in token for the panel. Only its hash is kept, so reading the table does not sign anyone in. */
+function panel_login_issue($now = null) {
+    $now = $now ?? time();
+    $token = bin2hex(random_bytes(32));
+    $hash = hash('sha256', $token);
+    $expires = $now + PANEL_LOGIN_SECONDS;
+    $db = panel_login_db();
+    try {
+        $stmt = $db->prepare('DELETE FROM panel_logins WHERE expires_at < ?');
+        $stmt->bind_param('i', $now);
+        $stmt->execute();
+        $stmt->close();
+        $stmt = $db->prepare('INSERT INTO panel_logins(token_hash, expires_at) VALUES (?, ?)');
+        $stmt->bind_param('si', $hash, $expires);
+        $stmt->execute();
+        $stmt->close();
+    } finally { $db->close(); }
+    return $token;
+}
+
+/** True once per token: the row is deleted by the same statement that finds it. */
+function panel_login_consume($token, $now = null) {
+    if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/D', $token)) return false;
+    $now = $now ?? time();
+    $hash = hash('sha256', $token);
+    try {
+        $db = panel_login_db();
+        try {
+            $stmt = $db->prepare('DELETE FROM panel_logins WHERE token_hash = ? AND expires_at >= ?');
+            $stmt->bind_param('si', $hash, $now);
+            $stmt->execute();
+            $used = $stmt->affected_rows === 1;
+            $stmt->close();
+            return $used;
+        } finally { $db->close(); }
+    } catch (Throwable $error) {
+        error_log('[panel] login_store_unavailable');
+        return false;
+    }
 }

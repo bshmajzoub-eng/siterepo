@@ -278,5 +278,22 @@ check('the admin form keeps the page data', !$errors && $saved['finance'] === $f
 [$s, $p] = put(['selected_design' => 'newdesign', 'colorpage' => 'brown'] + $good, $key, $now);
 check('leaving the loan design drops the page data', $s === 200 && site_load_settings()['finance'] === [], json_encode($p, JSON_UNESCAPED_UNICODE));
 
+// --- one-click sign-in from the panel
+putenv('KHA_ADMIN_CREDENTIALS='.$private.'/admin-credentials.json');
+$login = static fn () => panel_api_dispatch(signed('POST', 'r=login', '', $key, $now), '', $now);
+[$s, $p] = $login();
+check('no token without an administrator login', $s === 409 && ($p['error'] ?? '') === 'no_admin_login', json_encode($p));
+file_put_contents($private.'/admin-credentials.json', json_encode(['username_hash' => password_hash('admin', PASSWORD_DEFAULT), 'password_hash' => password_hash('invented-password', PASSWORD_DEFAULT)]));
+[$s] = panel_api_dispatch(signed('POST', 'r=login', '', bin2hex(random_bytes(32)), $now), '', $now);
+check('a stranger gets no token', $s === 401);
+[$s] = panel_api_dispatch(signed('GET', 'r=login', '', $key, $now), '', $now);
+check('a token is asked for with POST only', $s === 404);
+[$s, $p] = $login();
+check('the panel gets a token', $s === 200 && preg_match('/^[a-f0-9]{64}$/D', $p['token'] ?? ''), json_encode($p));
+check('a wrong token signs nobody in', !panel_login_consume(str_repeat('0', 64)) && !panel_login_consume(null) && !panel_login_consume(['x']));
+check('the token works once', panel_login_consume($p['token']) && !panel_login_consume($p['token']));
+[, $p] = $login();
+check('the token expires after a minute', !panel_login_consume($p['token'], time() + PANEL_LOGIN_SECONDS + 1));
+
 echo "\n".($failed === 0 ? 'OK' : 'FAILED').": $passed passed, $failed failed\n";
 exit($failed === 0 ? 0 : 1);
